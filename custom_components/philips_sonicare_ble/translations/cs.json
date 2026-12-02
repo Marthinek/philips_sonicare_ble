@@ -1,0 +1,569 @@
+{
+  "issues": {
+    "esp_bridge_outdated": {
+      "title": "Je vyžadována aktualizace firmwaru ESP bridge",
+      "description": "Váš ESP bridge používá firmware **v{version}**, ale pro plnou funkčnost je vyžadována verze **v{min_version}** nebo novější.\n\nZnovu sestavte a nahrajte firmware do zařízení ESPHome. Podrobnosti najdete v changelogu ESP bridge v repozitáři."
+    },
+    "brushhead_counterfeit": {
+      "title": "Neoriginální nebo chybějící hlavice kartáčku — {device}",
+      "description": "**{device}** běží již 30 sekund, ale nepodařilo se přečíst platné NFC sériové číslo hlavice kartáčku.\n\nObvykle to znamená, že je nasazena neoriginální hlavice bez NFC čipu, případně není nasazena žádná hlavice.\n\n**Řešení:** Nasaďte originální hlavici Philips Sonicare. Upozornění automaticky zmizí, jakmile se podaří načíst platné sériové číslo.\n\nToto upozornění lze vypnout v možnostech integrace."
+    },
+    "esp_bridge_idf_bond_loss": {
+      "title": "Philips Sonicare: ESP bridge {esp_device} ztrácí spárování (ESP-IDF {idf_version})",
+      "description": "Integrace **Philips Sonicare** zjistila, že ESP bridge **{esp_device}** používá firmware sestavený pomocí ESP-IDF **{idf_version}**, což je výchozí verze v ESPHome 2026.10.0. Tato verze ESP-IDF obsahuje chybu Bluetooth: po prvním odpojení bridge zapomene spárování s kartáčkem, dokud se ESP nerestartuje. Již spárované modely se pak přestanou znovu připojovat.\n\n**Řešení:** Ve YAML konfiguraci bridge nastavte ESP-IDF 5.5.5 a poté firmware znovu sestavte a nahrajte:\n\n```yaml\nesp32:\n  framework:\n    type: esp-idf\n    version: 5.5.5\n```\n\nToto upozornění automaticky zmizí, jakmile bridge poběží s firmwarem sestaveným pomocí jiné verze ESP-IDF."
+    },
+    "esp_bridge_rotating_address": {
+      "title": "Philips Sonicare: {device} se znovu nepřipojí přes ESP bridge {esp_device}",
+      "description": "Integrace **Philips Sonicare** zjistila, že **{device}** je spárován přes ESP bridge **{esp_device}** pomocí měnící se Bluetooth adresy. Čip bridge tyto adresy vyhodnocuje přímo v Bluetooth řadiči. Po každém čištění pak bridge kartáček ztratí a opakované pokusy o připojení končí chybou `status=133`, dokud není zařízení znovu nastaveno.\n\n**Řešení:** Přidejte následující volbu do YAML konfigurace bridge a firmware znovu sestavte a nahrajte. Spárování zůstane zachováno:\n\n```yaml\nesphome:\n  build_flags:\n    - -DCONFIG_BT_BLE_RPA_SUPPORTED=0\n```\n\nUpozornění automaticky zmizí, jakmile bridge poběží s firmwarem obsahujícím tuto volbu."
+    },
+    "stock_proxy_encryption": {
+      "title": "Philips Sonicare: {device} nedokáže navázat šifrované spojení přes Bluetooth proxy",
+      "description": "Integrace **Philips Sonicare** se připojuje ke kartáčku **{device}** přes Bluetooth proxy, ale proxy opakovaně nedokázala spojení zašifrovat. Tento kartáček funguje pouze při šifrovaném spojení, a proto zůstává nedostupný. Integrace se o připojení znovu pokouší, kdykoli je kartáček probuzený.\n\nObvykle to znamená, že proxy již nemá uložené spárování — například po novém nahrání firmwaru nebo resetu — případně v nastavení `esp32_ble` chybí `auth_req_mode: sc_bond`.\n\n**Řešení:** Zkontrolujte YAML konfiguraci proxy, odeberte kartáček a nastavte jej znovu, aby se s proxy spároval. Pro spolehlivé připojení tohoto kartáčku se doporučuje vyhrazený ESP bridge.\n\nUpozornění automaticky zmizí, jakmile se spojení opět podaří."
+    }
+  },
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "bluetooth_confirm": {
+        "title": "Potvrzení Philips Sonicare",
+        "description": "{alert}{warn}**{name}** nalezen v `{address}`{via}.\n\n**Zapněte Sonicare** (stiskněte tlačítko napájení nebo jej sundejte z nabíječky) a poté klikněte na **Odeslat**.",
+        "sections": {
+          "adapter": {
+            "name": "Bluetooth adaptér",
+            "data": {
+              "bluetooth_adapter": "Připojit přes"
+            },
+            "data_description": {
+              "bluetooth_adapter": "Adaptér nebo Bluetooth proxy, přes který se kartáček připojí při tomto prvním spojení. Při volbě „Automatický výběr Home Assistantem“ zvolí adaptér Home Assistant podle vlastních pravidel (obvykle podle nejsilnějšího signálu); tato integrace výběr neovlivňuje. Při pevném nastavení se Home Assistant připojuje pouze přes vybraný adaptér. Pokud kartáček nepřijímá, spojení se nenaváže. Toto nastavení lze později změnit v možnostech integrace."
+            }
+          }
+        }
+      },
+      "user": {
+        "title": "Přidat Philips Sonicare",
+        "description": "Vyberte způsob připojení ke kartáčku.",
+        "menu_options": {
+          "user_bleak": "Direct Bluetooth",
+          "esp_bridge": "ESP32 bridge (ESPHome)"
+        }
+      },
+      "user_bleak": {
+        "title": "Direct Bluetooth",
+        "description": "Vyberte nebo zadejte BLE adresu kartáčku Sonicare.\n\n**Důležité:** Před kliknutím na Odeslat **zapněte Sonicare** (stiskněte tlačítko napájení nebo jej sundejte z nabíječky). Kartáček musí zůstat zapnutý, aby bylo možné načíst jeho služby.",
+        "data": {
+          "address": "BLE adresa"
+        },
+        "sections": {
+          "adapter": {
+            "name": "Bluetooth adaptér",
+            "data": {
+              "bluetooth_adapter": "Připojit přes"
+            },
+            "data_description": {
+              "bluetooth_adapter": "Adaptér nebo Bluetooth proxy, přes který se kartáček připojí při tomto prvním spojení. Při volbě „Automatický výběr Home Assistantem“ zvolí adaptér Home Assistant podle vlastních pravidel (obvykle podle nejsilnějšího signálu); tato integrace výběr neovlivňuje. Při pevném nastavení se Home Assistant připojuje pouze přes vybraný adaptér. Pokud kartáček nepřijímá, spojení se nenaváže. Toto nastavení lze později změnit v možnostech integrace."
+            }
+          }
+        }
+      },
+      "esp_bridge": {
+        "title": "ESP32 bridge (ESPHome)",
+        "description": "Vyberte zařízení ESPHome, které slouží jako BLE bridge pro váš kartáček.",
+        "data": {
+          "esp_device_name": "Zařízení ESPHome bridge"
+        }
+      },
+      "esp_select_device": {
+        "title": "Vybrat BLE zařízení",
+        "description": "Tento ESP bridge obsluhuje více kartáčků Sonicare. Vyberte ten, který chcete přidat.\n\n✅ již nastaveno · 🔐 spárováno · 🔓 nespárováno · 🟢 online · ⚪ offline",
+        "data": {
+          "esp_bridge_id": "BLE zařízení"
+        },
+        "data_description": {
+          "esp_bridge_id": "Položky bez stavových ikon představují prázdné pozice bridge v režimu párování. Před odesláním zapněte kartáček, který chcete spárovat."
+        }
+      },
+      "esp_slot_action": {
+        "title": "Nalezen spárovaný kartáček",
+        "description": "Pozice **{target}** je již na bridge spárována s kartáčkem, ale v Home Assistantu ještě není nastavena.\n\nCo chcete udělat?",
+        "menu_options": {
+          "slot_setup": "Nastavit tento kartáček",
+          "slot_unpair": "Zrušit jeho spárování"
+        }
+      },
+      "esp_bridge_status": {
+        "title": "Připojení přes ESP32 bridge",
+        "description": "{alert}Nastavuje se připojení kartáčku přes **ESP32 bridge** ({target}).\n\n| **BLE** | {ble_state} |\n|---|---|\n| **Zabezpečení** | {security} |\n| **MAC adresa kartáčku** | `{mac}` |{identity_row}\n| **Verze bridge** | {version} |\n\n✅ připojeno · ❌ odpojeno · 🔐 spárováno (šifrováno) · 🔓 nespárováno (bez šifrování)\n\n{action}",
+        "submit": "Načíst podporované funkce"
+      },
+      "request_pair": {
+        "title": "Spárovat kartáček s bridge",
+        "description": "{alert}V pozici **{target}** zatím není spárován žádný kartáček.\n\n1. **Zapněte** Sonicare, který chcete spárovat (stiskněte tlačítko napájení nebo jej sundejte z nabíječky), a podržte jej ve vzdálenosti přibližně 1 m od bridge. Pokud máte poblíž více kartáčků, ostatní nechte vypnuté.\n2. Klikněte na **Spustit párování**. Dialog bude čekat až přibližně 60 sekund, během kterých bridge vyhledá a spáruje první nalezený kartáček Sonicare. Dialog nezavírejte.",
+        "submit": "Spustit párování"
+      },
+      "reset_bridge": {
+        "title": "Zrušit spárování s bridge",
+        "description": "{alert}V pozici **{target}** je aktuálně spárováno zařízení **{identity_address}**.\n\nKliknutím na **Odeslat** odstraníte BLE spárování z bridge a smažete uloženou identitu. Poté můžete spárovat jiný kartáček Sonicare.\n\nKartáček si ponechá svou část spárování, ale na samotném kartáčku není třeba nic mazat. Při pozdějším opětovném spárování stejného kartáčku nejsou nutné žádné další kroky.",
+        "submit": "Zrušit spárování a resetovat"
+      },
+      "show_capabilities": {
+        "title": "Philips Sonicare — {name}",
+        "description": "{alert_open}Připojeno přes {transport}{detail}.{alert_close}\n\n**Informace o zařízení**\n\n| **Model** | {model} |\n|---|---|\n| **Sériové číslo** | `{serial}` |\n| **Firmware** | {firmware} |\n| **Baterie** | {battery} |\n| **MAC adresa** | `{mac}` |{identity_row}\n| **Zabezpečení BLE** | {ble_security} |\n\n🔐 spárováno (šifrováno) · 🔓 nespárováno (bez šifrování)\n\n**{caps_heading}**\n\n{services}\n\n{services_note}",
+        "submit": "Nastavit",
+        "data": {
+          "device_name": "Název"
+        },
+        "data_description": {
+          "device_name": "Takto se bude kartáček zobrazovat v Home Assistantu. Zvolte název, podle kterého jej snadno rozeznáte od ostatních kartáčků (například „Koupelna“ nebo „Martinův“)."
+        }
+      },
+      "not_paired": {
+        "title": "Je vyžadováno BLE spárování",
+        "description": "{alert}Kartáček na adrese `{address}` vyžaduje **BLE spárování**, aby bylo možné číst jeho charakteristiky. Automatické spárování se nezdařilo.\n\n{pair_error}Otevřete {terminal} a spusťte skript pro párování:\n\n`{pair_cmd}`\n\nSkript zaregistruje potřebného agenta pro párování a poté kartáček spáruje a nastaví jako důvěryhodný. Během běhu skriptu jej ponechte **probuzený** (stiskněte tlačítko napájení).\n\nPřípadně můžete kartáček spárovat ručně v interaktivní relaci `bluetoothctl`. Samotný příkaz `bluetoothctl pair` nezaregistruje žádného agenta a některé modely bez něj spárování odmítnou:\n\n```\nbluetoothctl\nagent NoInputNoOutput\ndefault-agent\npair {address}\ntrust {address}\nexit\n```\n\nPoté klikněte na **Zkusit znovu**.",
+        "submit": "Zkusit znovu"
+      },
+      "not_paired_proxy": {
+        "title": "Je vyžadováno BLE spárování",
+        "description": "{alert}Kartáček na adrese `{address}` vyžaduje **BLE spárování**, aby bylo možné číst jeho charakteristiky.\n\nToto spojení probíhá přes **Bluetooth proxy** (`{proxy_name}`). Proxy se s kartáčkem **automaticky spáruje během čtení**. Nástroje pro párování na hostiteli Home Assistantu (`bluetoothctl`, skripty pro párování) toto spojení nijak neovlivní.\n\nAutomatické spárování nebylo dokončeno. Nejčastější příčiny:\n\n1. **Kartáček stále uchovává staré spárování** s telefonem nebo jiným adaptérem. Odeberte kartáček z aplikace Philips Sonicare (nebo jej zapomeňte v nastavení Bluetooth telefonu), kartáček probuďte a klikněte na **Zkusit znovu**. Opakování spustí nové párování.\n2. **Kartáček během nastavování usnul.** Stiskněte tlačítko napájení, ponechte jej zapnutý a klikněte na **Zkusit znovu**.\n3. **Používáte více Bluetooth proxy:** Spárování se mezi proxy nepřenášejí a Home Assistant vybere proxy s nejsilnějším signálem. Přesuňte kartáček blíže k jedné proxy a klikněte na **Zkusit znovu**.\n4. Některé modely **párování zcela odmítají**. Pokud každý pokus okamžitě selže, nastavte kartáček přes Bluetooth adaptér hostitele nebo vyhrazený ESP32 bridge.",
+        "submit": "Zkusit znovu"
+      },
+      "mqtt_confirm": {
+        "title": "Potvrzení Philips Sonicare (MQTT Gateway)",
+        "description": "**{name}** (`{address}`) bylo oznámeno MQTT Gateway **{gateway}**.\n\nModel: {model} · Firmware: {firmware}\n\nGateway udržuje Bluetooth spojení s kartáčkem; Home Assistant přijímá jeho data prostřednictvím MQTT.",
+        "data": {
+          "device_name": "Název"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Nepodařilo se připojit ke kartáčku. Zkontrolujte, zda je probuzený (stiskněte tlačítko nebo jej položte na nabíječku) a zda je v dosahu.",
+      "caps_missing_legend": "❌ Označené položky nejsou u tohoto modelu dostupné.",
+      "caps_condor_note": "U tohoto těla kartáčku jsou klasické funkční služby nahrazeny protokolem Condor.",
+      "identity_row": "| **Identita** | `{identity}` |",
+      "confirm_alert_asleep": "Kartáček je uspaný. Probuďte jej stisknutím tlačítka napájení nebo sundáním z nabíječky a znovu klikněte na Odeslat.",
+      "confirm_alert_failed": "Kartáček se nepodařilo načíst. Zkontrolujte, zda je probuzený a v dosahu, a poté klikněte na Odeslat.",
+      "confirm_warn_proxy": "Toto spojení bude probíhat přes Bluetooth proxy {proxy_name}{proxy_rssi}.{nl}V závislosti na modelu kartáčku nemusí být párování a živé aktualizace přes běžnou Bluetooth proxy spolehlivé.{nl}Pro spolehlivé párování a živé aktualizace použijte místní Bluetooth adaptér nebo ESP32 bridge.",
+      "confirm_warn_proxy_local": "Toto spojení bude probíhat přes Bluetooth proxy {proxy_name}{proxy_rssi}.{nl}V závislosti na modelu kartáčku nemusí být párování a živé aktualizace přes běžnou Bluetooth proxy spolehlivé.{nl}Váš místní adaptér {local_name} kartáček také vidí{local_rssi}. Pokud se chcete připojit přes něj, vyberte jej níže jako Bluetooth adaptér.",
+      "confirm_warn_proxy_choose": "Toto spojení bude probíhat přes Bluetooth proxy {proxy_name}{proxy_rssi}.{nl}V závislosti na modelu kartáčku nemusí být párování a živé aktualizace přes běžnou Bluetooth proxy spolehlivé.{nl}Chcete-li se připojit přes místní adaptér {local_name}, přesuňte kartáček do jeho dosahu a vyberte jej níže jako Bluetooth adaptér.",
+      "confirm_warn_proxy_retry": "Toto spojení probíhá přes Bluetooth proxy {proxy_name}{proxy_rssi}.{nl}V závislosti na modelu kartáčku nemusí být párování a živé aktualizace přes běžnou Bluetooth proxy spolehlivé. Pokud se opakované pokusy nedaří, použijte místní Bluetooth adaptér nebo ESP32 bridge.",
+      "esp_action_connected": "Bridge je již připojen ke kartáčku. **Nechte Sonicare zapnutý** a kliknutím na **Načíst podporované funkce** dokončete nastavení.",
+      "esp_action_retry": "**Zapněte Sonicare** (stiskněte tlačítko napájení nebo jej sundejte z nabíječky) a **nechte jej zapnutý**, poté klikněte na **Načíst podporované funkce** a zkuste to znovu.",
+      "esp_action_switch_on": "**Zapněte Sonicare** (stiskněte tlačítko napájení nebo jej sundejte z nabíječky) a **nechte jej zapnutý**, poté klikněte na **Načíst podporované funkce** a dokončete nastavení.",
+      "esp_status_paired": "Spárování úspěšné.",
+      "esp_status_paired_rpa_unsupported": "**Spárování proběhlo, ale bridge po první relaci ztratí spojení s kartáčkem.** Kartáček mění svou Bluetooth adresu a čip bridge takové adresy rozpozná pouze tehdy, pokud je firmware sestaven s dodatečnou volbou. Přidejte `-DCONFIG_BT_BLE_RPA_SUPPORTED=0` do `esphome:` → `build_flags:` v YAML konfiguraci bridge a poté firmware znovu sestavte a nahrajte. Spárování zůstane zachováno. [Podrobnosti]({url})",
+      "esp_status_read_error": "Při načítání kartáčku došlo k chybě. Zkontrolujte protokoly (Nastavení → Systém → Protokoly) a zkuste to znovu.",
+      "esp_status_read_failed": "Kartáček se přes bridge nepodařilo načíst. Zkontrolujte, že je zapnutý a bridge je online, a zkuste to znovu.",
+      "not_a_sonicare": "Nebyly nalezeny žádné funkce Philips Sonicare. Zkontrolujte, zda adresa patří kartáčku Sonicare.",
+      "not_paired_terminal_hassio": "doplněk **Terminal & SSH** ([nejprve jej nainstalujte](/hassio/addon/core_ssh/info), pokud jej ještě nemáte)",
+      "not_paired_terminal_host": "terminál na počítači, na kterém běží Home Assistant",
+      "pair_status_unpaired": "Spárování zrušeno.",
+      "pair_timeout": "V časovém limitu se nepodařilo spárovat žádný kartáček Sonicare. Probuďte kartáček stisknutím tlačítka napájení a zkuste to znovu.",
+      "pair_timeout_passive_scanner": "**V časovém limitu se nepodařilo spárovat žádný kartáček Sonicare.** Bridge po celou dobu **vyhledával pasivně**, a proto kartáček vůbec nemusel zaznamenat. Pasivní skenování si nikdy nevyžádá scan response, která obsahuje UUID služby Sonicare.\n\n**Jak postupovat:** V nastavení tohoto zařízení ESPHome změňte režim Bluetooth skenování na **Active** v nabídce `Nastavení > Zařízení a služby > ESPHome > Konfigurovat` a zkuste to znovu.",
+      "pairing_failed": "Zařízení stále není spárováno. Zkontrolujte, zda je kartáček probuzený, a zkuste párování znovu.",
+      "reset_alert_offline": "Nepodařilo se spojit s ESP bridge a odebrat spárování. Zkontrolujte, zda je online a napájený, a zkuste to znovu.",
+      "reset_alert_unconfirmed": "Nepodařilo se ověřit, zda bridge spárování odebral. Může být nutné jej restartovat. Zkontrolujte, zda je online, a zkuste to znovu.",
+      "unknown": "Neočekávaná chyba. Další podrobnosti najdete v protokolech (Nastavení → Systém → Protokoly).",
+      "confirm_alert_adapter": "Vybraný Bluetooth adaptér momentálně kartáček nezachycuje. Probuďte kartáček a přesuňte jej do dosahu adaptéru, případně vyberte jiný adaptér.",
+      "adapter_not_receiving": "Vybraný Bluetooth adaptér momentálně kartáček nezachycuje. Probuďte kartáček a přesuňte jej do dosahu adaptéru, případně vyberte jiný adaptér.",
+      "caps_condor_ports": "Toto tělo kartáčku odpovídá pomocí portů namísto klasických funkčních služeb, proto výše uvedený seznam zobrazuje obsluhované porty.",
+      "caps_condor_unreadable": "Seznam portů se přes toto spojení nepodařilo načíst, proto se výše zobrazuje náhradní seznam služeb. Nastavení bude fungovat v obou případech a porty se načtou při příštím připojení těla kartáčku.",
+      "caps_heading_services": "Zjištěné služby",
+      "caps_heading_ports": "Zjištěné porty"
+    },
+    "progress": {
+      "ble_probing": "💡 **Tip:** Pokud je kartáček vypnutý, nyní jej zapněte – stiskněte tlačítko napájení nebo jej sundejte z nabíječky.\n\nPřipojování ke kartáčku {name} a načítání jeho dat obvykle trvá několik sekund. Pokud je nutné kartáček nejprve zapnout nebo je potřeba více pokusů o připojení (slabý signál, první kontakt po problémech s párováním), může to trvat až tři minuty…",
+      "pair_arming": "Aktivace režimu párování v pozici {target}…",
+      "pair_scanning": "Vyhledávání a párování kartáčku Sonicare – zapněte jej a podržte přibližně 1 m od bridge. Může to trvat až minutu.",
+      "unpairing": "Odebírání spárování v pozici {target}…",
+      "esp_reading": "Načítání kartáčku přes {target}…"
+    },
+    "abort": {
+      "device_asleep": "Kartáček je uspaný a nepodařilo se jej najít. Probuďte jej stisknutím tlačítka napájení nebo sundáním z nabíječky a spusťte nastavení znovu.",
+      "already_configured": "Zařízení je již nastaveno.",
+      "already_configured_detail": "Tento kartáček je již nastaven přes **{transport}**. Nejprve odeberte stávající položku integrace.",
+      "already_configured_disabled": "Tento kartáček je již nastaven přes **{transport}**, ale tato položka je deaktivována. Znovu ji aktivujte, nebo ji nejprve odeberte.",
+      "esp_bridge_repaired": "Tento kartáček je již nastaven na **{target}**. Jeho položka nadále funguje – není třeba nic dalšího dělat.",
+      "esp_bridge_elsewhere": "Tento kartáček je již nastaven na **{old_target}**. Chcete-li jej použít na **{target}**, nejprve odeberte jeho stávající položku integrace.",
+      "esp_bridge_elsewhere_undone": "Tento kartáček je již nastaven na **{old_target}**, proto bylo spárování na **{target}** vráceno zpět. Chcete-li jej použít zde, nejprve odeberte jeho stávající položku integrace a poté jej znovu spárujte.",
+      "already_in_progress": "Nastavení již probíhá.",
+      "no_devices_found": "ESP bridge – nebyla nalezena žádná podporovaná zařízení.",
+      "no_esphome_devices": "Nebyl nalezen žádný ESPHome bridge. Nejprve nastavte zařízení ESPHome s komponentou Sonicare BLE bridge – návod otevřete kliknutím na ikonu nápovědy vpravo nahoře.",
+      "not_supported": "ESPHome – toto zařízení není podporováno.",
+      "mqtt_gateway_unsupported": "MQTT Gateway oznámila kartáček ve formátu, který tato verze nepodporuje."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Možnosti Philips Sonicare",
+        "description": "Co chcete změnit?",
+        "menu_options": {
+          "settings": "Nastavení",
+          "adapter": "Změnit Bluetooth adaptér"
+        }
+      },
+      "settings": {
+        "title": "Nastavení",
+        "data": {
+          "sensor_pressure": "Povolit senzor přítlaku",
+          "sensor_temperature": "Povolit teplotní senzor",
+          "sensor_gyroscope": "Povolit gyroskopický senzor",
+          "notify_throttle_ms": "Minimální interval oznámení (ms)",
+          "pipelined_reads": "Souběžné čtení GATT",
+          "warn_counterfeit_brushhead": "Upozorňovat na neoriginální hlavice"
+        },
+        "data_description": {
+          "sensor_pressure": "Odesílat údaje o přítlaku během čištění zubů.",
+          "sensor_temperature": "Odesílat údaje o teplotě během čištění zubů.",
+          "sensor_gyroscope": "Odesílat data ze šestiosého pohybového senzoru během čištění zubů. Vyžaduje vysokou přenosovou kapacitu. Na plnohodnotném ESP32 obvykle funguje bez problémů, ale na menších deskách, jako je ESP32-C3, může způsobovat výpadky. Dostupné pouze u modelů s vestavěným pohybovým senzorem.",
+          "notify_throttle_ms": "Minimální interval mezi BLE oznámeními předávanými ESP bridge. Nižší hodnota zajišťuje rychlejší aktualizace, ale může ESP přetížit.",
+          "pipelined_reads": "Odesílat požadavky na čtení do ESP bridge jako jednu souběžnou dávku namísto postupně po jednom. Vyžaduje firmware bridge verze 1.7.0 nebo novější. Starší verze čtou vždy postupně. Vypněte pouze tehdy, pokud se po aktualizaci bridge objevují chyby čtení.",
+          "warn_counterfeit_brushhead": "Upozornit, pokud během 30 sekund čištění zubů není zjištěno platné NFC sériové číslo hlavice."
+        }
+      },
+      "adapter": {
+        "title": "Změnit Bluetooth adaptér",
+        "description": "Přesuňte kartáček k jinému Bluetooth adaptéru nebo Bluetooth proxy. Pokud je s novým adaptérem nutné nejprve spárování, bude následovat v dalším kroku.",
+        "data": {
+          "bluetooth_adapter": "Bluetooth adaptér"
+        },
+        "data_description": {
+          "bluetooth_adapter": "Adaptér nebo Bluetooth proxy, přes který se kartáček připojuje. Při volbě „Automatický výběr Home Assistantem“ zvolí adaptér Home Assistant podle vlastních pravidel (obvykle podle nejsilnějšího signálu); tato integrace výběr neovlivňuje. Při pevném nastavení se Home Assistant připojuje pouze přes něj. Pokud kartáček nepřijímá, spojení se nenaváže. Pokud kartáček vyžaduje spárování, které tento adaptér ještě nemá, proběhne párování v dalším kroku. Při přepnutí na pevně nastavený adaptér se odstraní spárování kartáčku na ostatních místních adaptérech. Síla signálu se zobrazuje u adaptérů, které kartáček právě zachycují."
+        }
+      },
+      "pair_adapter": {
+        "title": "Spárovat Bluetooth adaptér",
+        "description": "{alert}Kartáček zatím není spárován s adaptérem **{adapter}**. Každý Bluetooth adaptér vyžaduje vlastní spárování – dosud spárováno s: **{paired_on}**.\n\nUmístěte kartáček blízko adaptéru **{adapter}**, **stiskněte tlačítko napájení**, aby se zapnul, a ihned klikněte na **Odeslat**. Živé spojení se během párování pozastaví a poté se obnoví."
+      }
+    },
+    "progress": {
+      "pair_adapter": "Čekání na kartáček u adaptéru **{adapter}** a následné párování – ponechte jej zapnutý a blízko adaptéru. Pokud se nic neděje, stiskněte tlačítko napájení. Může to trvat až dvě minuty…"
+    },
+    "error": {
+      "pair_adapter_failed": "Párování s adaptérem {adapter} se nezdařilo: {error}\n\nProbuďte kartáček a kliknutím na Odeslat zkuste akci znovu, nebo zavřete tento dialog a ponechte původní nastavení.",
+      "pair_adapter_no_advertisement": "Adaptér {adapter} nezachytil kartáček během {seconds} sekund. Po odpojení zůstává kartáček často nečinný, dokud nestisknete tlačítko napájení.\n\nPřesuňte jej blízko adaptéru {adapter}, stiskněte tlačítko napájení, aby se zapnul, a ihned klikněte na Odeslat. Případně zavřete dialog a ponechte původní nastavení.",
+      "pair_adapter_weak": "Adaptér {adapter} zachycuje kartáček pouze se slabým signálem ({rssi} dBm) — párování může skončit vypršením časového limitu. Přesuňte kartáček blíže k adaptéru {adapter}.",
+      "headline_adapter": "**Bluetooth adaptér byl změněn.** Od této chvíle se kartáček připojuje pouze přes **{adapter}**.",
+      "headline_adapter_auto": "**Bluetooth adaptér je nastaven na „Automatický výběr Home Assistantem“.** Home Assistant bude adaptér vybírat podle vlastních pravidel.",
+      "summary_pair_paired": "✅ **{adapter}**: spárováno",
+      "summary_pair_already": "🔲 **{adapter}**: párování není nutné — zařízení je již spárováno",
+      "summary_pair_not_needed": "🔲 **{adapter}**: párování není nutné — tento kartáček funguje i bez spárování",
+      "summary_pair_proxy": "🔲 **{adapter}**: párování není nutné — Bluetooth proxy se spáruje sama, když je to potřeba",
+      "summary_pair_auto": "🔲 **Párování**: není nutné — adaptér vybírá Home Assistant",
+      "summary_pair_unknown": "🔲 **{adapter}**: stav spárování nebylo možné ověřit — adaptér nebo služba Bluetooth nejsou právě dostupné",
+      "summary_drop_done": "✅ **{adapter}**: staré spárování odebráno",
+      "summary_drop_failed": "❌ **{adapter}**: staré spárování se nepodařilo odebrat — podrobnosti najdete v protokolu",
+      "summary_drop_none": "🔲 **Ostatní adaptéry**: žádná stará spárování k odebrání",
+      "summary_drop_auto": "🔲 **Ostatní adaptéry**: spárování ponecháno — Home Assistant může použít kterýkoli adaptér",
+      "summary_drop_proxy": "🔲 **Místní adaptéry**: spárování ponecháno — při návratu k těmto adaptérům slouží jako informace, že kartáček vyžaduje spárování",
+      "summary_drop_unknown": "🔲 **Ostatní adaptéry**: stav nebylo možné ověřit — služba Bluetooth není právě dostupná",
+      "summary_reload": "✅ **Integrace**: znovu načtena — kartáček se připojí, jakmile jej zapnete. Pokud se tak nestane, stiskněte tlačítko napájení."
+    },
+    "abort": {
+      "adapter_changed": "{headline}Byly provedeny následující kroky:\n\n{summary}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "battery": {
+        "name": "Baterie"
+      },
+      "handle_state": {
+        "name": "Stav těla kartáčku",
+        "state": {
+          "off": "Vypnuto",
+          "standby": "Pohotovostní režim",
+          "run": "V provozu",
+          "charge": "Nabíjení",
+          "shutdown": "Vypínání",
+          "validate": "Ověřování",
+          "background": "Režim na pozadí"
+        }
+      },
+      "brushing_mode": {
+        "name": "Režim čištění zubů",
+        "state": {
+          "clean": "Clean",
+          "white_plus": "White+",
+          "white": "White",
+          "gum_health": "Gum Health",
+          "gum_care": "Gum Care",
+          "deep_clean_plus": "Deep Clean+",
+          "deep_clean": "Deep Clean",
+          "sensitive": "Sensitive",
+          "tongue_care": "Tongue Care"
+        }
+      },
+      "brushing_state": {
+        "name": "Stav čištění zubů",
+        "state": {
+          "off": "Vypnuto",
+          "on": "Zapnuto",
+          "pause": "Pozastaveno",
+          "session_complete": "Čištění dokončeno",
+          "session_aborted": "Čištění přerušeno"
+        }
+      },
+      "intensity": {
+        "name": "Intenzita",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      },
+      "brushing_time": {
+        "name": "Doba čištění zubů"
+      },
+      "routine_length": {
+        "name": "Délka čištění"
+      },
+      "routine_countdown": {
+        "name": "Zbývající doba čištění"
+      },
+      "number_of_sectors": {
+        "name": "Počet částí chrupu"
+      },
+      "sector": {
+        "name": "Část chrupu",
+        "state": {
+          "sector_1": "Část chrupu 1",
+          "sector_2": "Část chrupu 2",
+          "sector_3": "Část chrupu 3",
+          "sector_4": "Část chrupu 4",
+          "sector_5": "Část chrupu 5",
+          "sector_6": "Část chrupu 6",
+          "success": "Dokončeno",
+          "no_sector": "Neurčeno"
+        }
+      },
+      "session_id": {
+        "name": "ID relace"
+      },
+      "latest_session_id": {
+        "name": "ID poslední relace"
+      },
+      "last_session": {
+        "name": "Čas posledního čištění"
+      },
+      "last_session_duration": {
+        "name": "Délka posledního čištění"
+      },
+      "session_count": {
+        "name": "Počet čištění"
+      },
+      "motor_runtime": {
+        "name": "Doba provozu motoru"
+      },
+      "brushhead_wear": {
+        "name": "Opotřebení hlavice"
+      },
+      "brushhead_sessions_left": {
+        "name": "Odhad zbývajících čištění"
+      },
+      "brushhead_usage": {
+        "name": "Celková doba používání hlavice"
+      },
+      "brushhead_limit": {
+        "name": "Limit životnosti hlavice"
+      },
+      "brushhead_serial": {
+        "name": "Sériové číslo hlavice"
+      },
+      "brushhead_date": {
+        "name": "Datum výroby hlavice"
+      },
+      "brushhead_ring_id": {
+        "name": "NFC Ring ID"
+      },
+      "brushhead_nfc_version": {
+        "name": "Verze NFC"
+      },
+      "brushhead_type": {
+        "name": "Typ hlavice",
+        "state": {
+          "adaptive_clean": "Clean (C)",
+          "adaptive_white": "White (W)",
+          "adaptive_gums": "Gum Care (G)",
+          "tongue_clean": "TongueCare+",
+          "premium_all_in_one": "All-in-One (A)",
+          "sensitive": "Sensitive (S)",
+          "non_rfid": "Bez RFID"
+        }
+      },
+      "brushhead_payload": {
+        "name": "NFC data"
+      },
+      "bridge_version": {
+        "name": "Verze ESP bridge"
+      },
+      "bridge_build": {
+        "name": "ESP Build"
+      },
+      "bridge_chip": {
+        "name": "ESP čip"
+      },
+      "bridge_boot_time": {
+        "name": "Čas posledního spuštění ESP"
+      },
+      "model_number": {
+        "name": "Číslo modelu"
+      },
+      "firmware": {
+        "name": "Firmware"
+      },
+      "last_seen": {
+        "name": "Naposledy aktivní"
+      },
+      "pressure": {
+        "name": "Přítlak"
+      },
+      "pressure_state": {
+        "name": "Stav přítlaku",
+        "state": {
+          "ok": "OK",
+          "optimal": "Optimální",
+          "too_high": "Příliš vysoký"
+        }
+      },
+      "temperature": {
+        "name": "Teplota"
+      },
+      "handle_time": {
+        "name": "Doba používání těla kartáčku"
+      },
+      "activity": {
+        "name": "Aktivita kartáčku",
+        "state": {
+          "initializing": "Inicializace",
+          "off": "Vypnuto",
+          "standby": "Pohotovostní režim",
+          "brushing": "Čištění zubů",
+          "paused": "Pozastaveno",
+          "charging": "Nabíjení"
+        }
+      },
+      "rssi": {
+        "name": "BLE RSSI"
+      },
+      "adapter": {
+        "name": "Adaptér"
+      },
+      "adapter_selection": {
+        "name": "Výběr adaptéru",
+        "state": {
+          "automatic": "Automatický výběr Home Assistantem",
+          "fixed": "Pevně nastavený"
+        }
+      },
+      "adapter_type": {
+        "name": "Typ adaptéru",
+        "state": {
+          "direct_ble": "Direct Bluetooth",
+          "esp_bridge": "ESP bridge",
+          "stock_proxy": "Bluetooth Proxy",
+          "mqtt_gateway": "MQTT Gateway",
+          "unknown": "Neznámý"
+        }
+      }
+    },
+    "binary_sensor": {
+      "is_brushing": {
+        "name": "Probíhá čištění zubů"
+      },
+      "is_charging": {
+        "name": "Nabíjení",
+        "state": {
+          "off": "Nenabíjí se",
+          "on": "Nabíjí se"
+        }
+      },
+      "pressure_alert": {
+        "name": "Upozornění na přítlak",
+        "state": {
+          "off": "OK",
+          "on": "Příliš silný přítlak"
+        }
+      },
+      "esp_bridge_alive": {
+        "name": "ESP bridge připojen",
+        "state": {
+          "off": "Odpojeno",
+          "on": "Připojeno"
+        }
+      },
+      "mqtt_gateway_online": {
+        "name": "MQTT Gateway připojena",
+        "state": {
+          "off": "Odpojeno",
+          "on": "Připojeno"
+        }
+      },
+      "ble_connected": {
+        "name": "BLE připojeno",
+        "state": {
+          "off": "Odpojeno",
+          "on": "Připojeno"
+        }
+      },
+      "brushhead_counterfeit": {
+        "name": "Neoriginální hlavice",
+        "state": {
+          "off": "OK",
+          "on": "Problém"
+        }
+      }
+    },
+    "select": {
+      "brushing_mode_select": {
+        "name": "Režim čištění zubů",
+        "state": {
+          "clean": "Clean",
+          "white_plus": "White+",
+          "gum_health": "Gum Health",
+          "deep_clean_plus": "Deep Clean+",
+          "sensitive": "Sensitive",
+          "tongue_care": "Tongue Care"
+        }
+      },
+      "intensity_select": {
+        "name": "Intenzita",
+        "state": {
+          "low": "Nízká",
+          "medium": "Střední",
+          "high": "Vysoká"
+        }
+      }
+    },
+    "switch": {
+      "adaptive_intensity": {
+        "name": "Automatické přizpůsobení intenzity"
+      },
+      "scrubbing_feedback": {
+        "name": "Upozornění na nesprávný pohyb při čištění"
+      },
+      "pressure_feedback": {
+        "name": "Senzor tlaku"
+      }
+    },
+    "update": {
+      "bridge_firmware": {
+        "name": "Firmware ESP bridge"
+      }
+    }
+  },
+  "device": {
+    "brush_head": {
+      "name": "{device_name} – hlavice kartáčku"
+    },
+    "connection": {
+      "name": "{device_name} – připojení"
+    }
+  },
+  "selector": {
+    "bluetooth_adapter": {
+      "options": {
+        "auto": "Automatický výběr Home Assistantem"
+      }
+    }
+  }
+}
